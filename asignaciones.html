@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Programa - OESTE QUEVEDO</title>
+   <style>
+    /* CONFIGURACIÓN DE IMPRESIÓN */
+    /* CONFIGURACIÓN DE IMPRESIÓN MEJORADA */
+@media print {
+    .btn-accion, .btn-delete, .semana-wrapper, .row-controls, .no-print, .btn-row { 
+        display: none !important; 
+    }
+
+    /* El programa principal (S-140) */
+    .programa-container.selected {
+        display: block !important;
+        width: 190mm !important; /* A4 utilizable */
+        margin: 0 auto !important;
+        page-break-after: always !important;
+    }
+
+    /* Contenedor de papelitos: Forzamos GRID de 2 columnas */
+    .s89-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important; /* Dos columnas iguales */
+        gap: 4mm !important; /* Espacio entre papelitos */
+        padding: 5mm !important; /* Relleno de la página */
+        width: 190mm !important;
+        margin: 0 auto !important;
+        page-break-before: always !important;
+        box-sizing: border-box !important;
+    }
+
+    /* Cada tarjeta S-89 */
+    .s89-card {
+        border: 2px solid #000 !important;
+        padding: 7mm !important; /* Reducido para optimizar espacio */
+        box-sizing: border-box !important;
+        height: 132mm !important; /* Altura optimizada para 2 filas en A4 */
+        display: flex !important;
+        flex-direction: column !important;
+        page-break-inside: avoid !important;
+        background: white !important;
+    }
+
+   @page { 
+        size: A4; 
+        margin: 10mm; 
+    }
+}
+
+    /* ESTILOS DE PANTALLA Y GENERALES */
+  body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+    .programa-container { 
+        max-width: 850px; 
+        margin: 0 auto 50px auto; 
+        padding: 40px; 
+        border: 1px solid #ddd; 
+        background: white;
+        display: none; 
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .header-top { 
+        display: flex; 
+        justify-content: space-between; 
+        align-items: baseline; 
+        border-bottom: 4px double #000; 
+        margin-bottom: 12px; 
+        padding-bottom: 4px;
+    }
+    .header-top h1 { font-family: "Times New Roman", serif; font-size: 26px; margin: 0; font-weight: bold; }
+    .header-top h2 { font-family: Arial, sans-serif; font-size: 20px; margin: 0; font-weight: normal; font-style: italic; }
+
+    .info-header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+    .fecha-edit { font-weight: bold; font-size: 1.2em; text-transform: uppercase; border-bottom: 1px solid #ccc; align-self: flex-start; }
+
+    .staff-table { border-collapse: collapse; font-size: 14px; }
+    
+   .staff-table td { 
+    padding: 4px 8px; 
+    text-align: right; 
+    font-size: 16px; /* Aumentado de 14px */
+}
+   .staff-table .rol-valor { 
+    font-size: 18px; 
+    font-weight: bold; 
+    border-bottom: 1px solid black; 
+}
+    .tabla-programa { 
+        width: 100%; border-collapse: 
+        collapse; margin-top: 10px; 
+    }
+    .seccion-bar { color: white !important; font-weight: bold; text-transform: uppercase; font-size: 13px; padding: 8px 10px; }
+    .bg-tesoros { background-color: #606366 !important; }
+    .bg-maestros { background-color: #a57d1d !important; }
+    .bg-vida { background-color: #8b132a !important; }
+
+    .label-sala { font-size: 10px; color: #444; text-align: center; font-weight: bold; border: 1px solid #eee; background: #f9f9f9; }
+
+    .item-row td { padding: 8px 5px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    .hora { width: 55px; font-size: 14px; color: #444; }
+    .num-bullet { width: 25px; font-weight: bold; text-align: center; }
+    .tema-celda { 
+    font-size: 16px; 
+    line-height: 1.3; 
+    min-width: 250px; /* Ancho mínimo para el tema */
+    word-wrap: break-word; /* Rompe palabras largas si es necesario */
+}
+    .celda-nombre {
+    border: 1px solid #ccc !important;
+    width: 130px !important; /* Ancho fijo para nombres */
+    max-width: 130px;
+    font-size: 19px;
+    overflow: hidden;
+}
+    .tiempo { color: #d93025; font-size: 12px; font-weight: bold; margin-left: 4px; }
+    
+    .asignado { font-weight: bold; 
+        font-size: 17.5px; text-align:
+         center; border-left: 1px solid #eee;
+          min-width: 130px; 
+        }
+    .col-auxiliar { background-color: #ffffff !important; }
+    .col-principal { background-color: #ffffff!important; }
+
+    .semana-wrapper { display: flex; align-items:
+         center; background: #fff;
+          border: 1px solid #ddd; margin: 10px auto; 
+          max-width: 850px; cursor: pointer; 
+          border-radius: 8px; transition: 0.2s; }
+    .semana-wrapper:hover { background: #eef2f7; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    .fecha-selector { flex-grow: 1; padding: 18px; font-weight: bold; font-size: 1.1em; }
+    .btn-delete { background: #ff4d4d; color: white; border: none; padding: 20px; cursor: pointer; border-radius: 0 8px 8px 0; }
+    .btn-accion { padding: 12px 24px; border: none; border-radius: 6px; color: white; font-weight: bold; cursor: pointer; margin: 5px; transition: opacity 0.2s; }
+    .btn-accion:hover { opacity: 0.9; }
+    .btn-row-del { color: red; background: none; border: none; font-weight: bold; cursor: pointer; font-size: 18px; }
+    .btn-row-add { color: green; background: none; border: none; font-weight: bold; cursor: pointer; font-size: 18px; margin-left: 5px; }
+    .row-controls { text-align: left; padding-left: 2px; }
+
+    @media screen {
+        /* ESTILOS ESPECÍFICOS S-89 (solo en pantalla) */
+        .s89-grid, .s89-card {
+            display: none !important;
+        }
+    }
+
+    .s89-header {
+        text-align: center;
+        font-weight: bold;
+        border-bottom: 2px solid #000 !important;
+        margin-bottom: 8px !important;
+        padding-bottom: 4px !important;
+        font-size: 11pt !important;
+        line-height: 1.2 !important;
+        flex-shrink: 0;
+    }
+
+    .s89-field {
+        margin: 4px 0 !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: flex-start !important;
+        gap: 6px !important;
+        flex-shrink: 0;
+    }
+
+    .s89-label {
+        font-weight: bold !important;
+        font-size: 9pt !important;
+        text-transform: uppercase !important;
+        white-space: nowrap !important;
+        flex-shrink: 0;
+    }
+
+    .s89-value {
+        font-size: 10pt !important;
+        padding-bottom: 1px !important;
+        border-bottom: 1px solid #000 !important;
+        flex-grow: 1 !important;
+        min-height: 14px !important;
+    }
+
+    .s89-checkboxes {
+        margin-top: 8px !important;
+        font-size: 10pt !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 4px !important;
+        flex-shrink: 1;
+    }
+/* Estilo para el texto "Se presentará en:" */
+    .s89-checkbox-title {
+        font-weight: bold !important;
+        font-size: 9pt !important;
+        margin-bottom: 2px !important;
+        display: block !important;
+    }
+   .s89-checkbox-item {
+        display: flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        margin-bottom: 2px !important;
+    }
+
+    .s89-checkbox-item input[type="checkbox"] {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        width: 16px !important;
+        height: 16px !important;
+        border: 1.5px solid #000 !important;
+        background-color: #fff !important;
+        position: relative !important;
+        cursor: default !important;
+        flex-shrink: 0 !important;
+    }
+    .s89-checkbox-item input[type="checkbox"]:checked {
+        background-color: #000 !important;
+    }
+    .s89-checkbox-item input[type="checkbox"]:checked::after {
+        content: '✓' !important;
+        position: absolute !important;
+        color: white !important;
+        font-size: 12px !important;
+        font-weight: bold !important;
+        left: 2px !important;
+        top: -3px !important;
+    }
+
+    .s89-checkbox-item span {
+        font-size: 9pt !important;
+        font-weight: normal !important;
+    }
+    
+    .s89-footer {
+        font-size: 8pt !important;
+        margin-top: auto !important;
+        line-height: 1.3 !important;
+        padding-top: 6px !important;
+        text-align: left !important;
+        flex-grow: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-end !important;
+    }
+    
+    .s89-footer strong {
+        font-size: 8.5pt !important;
+        display: block !important;
+        margin-bottom: 2px !important;
+    }
+
+.etiqueta-gris {
+    background-color: #dfdfdf !important; /* Gris claro */
+    color: #333 !important;
+    font-size: 9px !important;
+    font-weight: bold !important;
+    text-transform: uppercase;
+    padding: 2px 4px;
+    display: block;
+    text-align: center;
+    border: 1px solid #ccc;
+    -webkit-print-color-adjust: exact; /* Fuerza el color al imprimir */
+}
+
+/* Ajuste para que las celdas de nombres tengan borde visible */
+.celda-nombre {
+    border: 1px solid #ccc !important;
+    min-width: 120px;
+}
+</style>
+</head>
+<body>
+
+<div id="lista-semanas"></div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, doc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyB1QReNwUeQNRrIFfyzOzZrrE2K4b7UzjI",
+        authDomain: "oeste-3f7bc.firebaseapp.com",
+        projectId: "oeste-3f7bc",
+        storageBucket: "oeste-3f7bc.firebasestorage.app",
+        messagingSenderId: "846124203275",
+        appId: "1:846124203275:web:b8c79a70be1e187397760e"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Helper: divide la cadena de asignación en las dos columnas (Sala Auxiliar / Auditorio Principal).
+    // Usa '|' como separador entre columnas; si no contiene '|', el texto completo se considera la primera columna.
+    function splitAsignadoEnColumnas(asignado) {
+        const raw = (asignado || "").trim();
+        if (!raw) return ["", ""];
+
+        // Limpiamos valores de etiqueta para evitar que aparezcan como dato de asignado
+        const limpio = raw
+            .replace(/estudiante\s*\/\s*ayudante/i, "")
+            .replace(/conductor\s*\/\s*lector/i, "")
+            .trim();
+
+        if (!limpio) return ["", ""];
+        if (limpio.includes("|")) {
+            return limpio.split("|").map(s => s.trim());
+        }
+        // Si no hay '|' asumimos que el texto completo corresponde a una sola columna
+        return [limpio, ""];
+    }
+
+function renderFilaModelo(item, forzarSalas = false, isUltimaCancion = false, oracionFin = "", seccion = "") {
+    if (!item) return "";
+    
+    const matchTiempo = item.text.match(/\((\d+)\s*min\)$/);
+    const tiempoTexto = matchTiempo ? matchTiempo[0] : "";
+    
+    let textoLimpio = item.text
+        .replace(tiempoTexto, "")
+        .replace(/^[\d\.\s]+/, "") 
+        .trim();
+    
+    const esPuntoEspecial = item.type === "intro" || item.type === "outro" || item.text.toLowerCase().includes("canción");
+    let numParte = esPuntoEspecial ? "•" : (item.text.match(/^(\d+)/)?.[1] || "•");
+    let nombres = splitAsignadoEnColumnas(item.asignado);
+    const esEstudioBiblico = item.text.toLowerCase().includes("estudio bíblico");
+    const numInt = parseInt(numParte);
+
+    // --- 1. CASO ESPECIAL: CANCIÓN FINAL Y ORACIÓN ---
+    if (isUltimaCancion) {
+        return `
+            <tr class="item-row" data-type="${item.type}">
+                <td class="row-controls no-print"><button class="btn-row-del" onclick="this.closest('tr').remove()">×</button><button class="btn-row-add" onclick="agregarFilaAbajo(this)">+</button></td>
+                <td class="hora" contenteditable="true">${item.hora || '0:00'}</td>
+                <td class="num-bullet">${numParte}</td>
+                <td class="tema-celda">
+                    <span contenteditable="true" class="tema-editable">${textoLimpio}</span> 
+                    <span class="tiempo" contenteditable="true">${tiempoTexto}</span>
+                </td>
+                <td style="width: 150px;"></td> 
+                <td colspan="2" class="asignado celda-nombre" style="border: 1px solid #ccc !important;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; width:100%; padding:0 5px;">
+                        <span style="font-weight: bold; font-size: 13px; margin-right: 10px;">Oración final:</span>
+                     <span contenteditable="true" data-rol="oracion_fin" style="flex-grow:1; text-align:center; font-size: 20px; font-weight: bold;">${oracionFin}</span>
+                        </div>
+                </td>
+            </tr>`;
+    }
+
+    // --- 2. INTRO Y CANCIONES INTERMEDIAS ---
+    if (esPuntoEspecial) {
+        return `
+            <tr class="item-row" data-type="${item.type}">
+                <td class="row-controls no-print"><button class="btn-row-del" onclick="this.closest('tr').remove()">×</button><button class="btn-row-add" onclick="agregarFilaAbajo(this)">+</button></td>
+                <td class="hora" contenteditable="true">${item.hora || '0:00'}</td>
+                <td class="num-bullet">${numParte}</td>
+                <td class="tema-celda" colspan="4">
+                    <span contenteditable="true" class="tema-editable">${textoLimpio}</span> 
+                    <span class="tiempo" contenteditable="true">${tiempoTexto}</span>
+                </td>
+            </tr>`;
+    }
+
+    // --- 3. SECCIÓN: SEAMOS MEJORES MAESTROS (Puntos 3, 4, 5, 6 y 7 si está en este bloque) ---
+    // Si la sección es "maestros" o es el punto 3, forzamos la etiqueta de Estudiante
+    if (seccion === "maestros" || numInt === 3) {
+        return `
+            <tr class="item-row">
+                <td class="row-controls no-print"><button class="btn-row-del" onclick="this.closest('tr').remove()">×</button><button class="btn-row-add" onclick="agregarFilaAbajo(this)">+</button></td>
+                <td class="hora" contenteditable="true">${item.hora || '0:00'}</td>
+                <td class="num-bullet">${numInt}.</td>
+                <td class="tema-celda">
+                    <span contenteditable="true" class="tema-editable">${textoLimpio}</span> 
+                    <span class="tiempo" contenteditable="true">${tiempoTexto}</span>
+                </td>
+                <td style="width: 150px; padding: 2px;"><div class="etiqueta-gris">ESTUDIANTE / AYUDANTE:</div></td>
+                <td class="asignado celda-nombre col-auxiliar" contenteditable="true" style="text-align: center; border: 1px solid #ccc !important;">${(nombres[0] || "").trim()}</td>
+                <td class="asignado celda-nombre col-principal" contenteditable="true" style="text-align: center; border: 1px solid #ccc !important;">${(nombres[1] || "").trim()}</td>
+            </tr>`;
+    }
+
+    // --- 4. SECCIÓN: VIDA CRISTIANA (Puntos después del cántico) ---
+    if (seccion === "vida") {
+        if (esEstudioBiblico) {
+            return `
+                <tr class="item-row">
+                    <td class="row-controls no-print"><button class="btn-row-del" onclick="this.closest('tr').remove()">×</button><button class="btn-row-add" onclick="agregarFilaAbajo(this)">+</button></td>
+                    <td class="hora" contenteditable="true">${item.hora || '0:00'}</td>
+                    <td class="num-bullet">${numInt}.</td>
+                    <td class="tema-celda">
+                        <span contenteditable="true" class="tema-editable">${textoLimpio}</span> 
+                        <span class="tiempo" contenteditable="true">${tiempoTexto}</span>
+                    </td>
+                    <td style="width: 150px; padding: 2px;"><div class="etiqueta-gris">CONDUCTOR / LECTOR:</div></td>
+                    <td class="asignado celda-nombre" contenteditable="true" colspan="2" style="text-align: center; border: 1px solid #ccc !important;">
+                        ${(nombres[0] || "").trim()} ${nombres[1] ? '/ ' + nombres[1] : ''}
+                    </td>
+                </tr>`;
+        }
+        // Puntos de Vida Cristiana (Necesidades, etc.) -> Cuadro ancho como el punto 1
+        return `
+            <tr class="item-row">
+                <td class="row-controls no-print"><button class="btn-row-del" onclick="this.closest('tr').remove()">×</button><button class="btn-row-add" onclick="agregarFilaAbajo(this)">+</button></td>
+                <td class="hora" contenteditable="true">${item.hora || '0:00'}</td>
+                <td class="num-bullet">${numInt}.</td>
+                <td class="tema-celda" colspan="2">
+                    <span contenteditable="true" class="tema-editable">${textoLimpio}</span> 
+                    <span class="tiempo" contenteditable="true">${tiempoTexto}</span>
+                </td>
+                <td class="asignado celda-nombre" contenteditable="true" colspan="2" style="text-align: center; border: 1px solid #ccc !important;">
+                    ${(nombres[0] || "").trim()}
+                </td>
+            </tr>`;
+    }
+
+    // --- 5. SECCIÓN: TESOROS (Puntos 1 y 2) ---
+    if (numInt === 1 || numInt === 2) {
+        return `
+            <tr class="item-row">
+                <td class="row-controls no-print"><button class="btn-row-del" onclick="this.closest('tr').remove()">×</button><button class="btn-row-add" onclick="agregarFilaAbajo(this)">+</button></td>
+                <td class="hora" contenteditable="true">${item.hora || '0:00'}</td>
+                <td class="num-bullet">${numInt}.</td>
+                <td class="tema-celda" colspan="2">
+                    <span contenteditable="true" class="tema-editable">${textoLimpio}</span> 
+                    <span class="tiempo" contenteditable="true">${tiempoTexto}</span>
+                </td>
+                <td class="asignado celda-nombre" contenteditable="true" colspan="2" style="text-align: center; border: 1px solid #ccc !important;">
+                    ${(nombres[0] || "").trim()}
+                </td>
+            </tr>`;
+    }
+
+    return ""; 
+}
+
+// --- ACTUALIZA TU FUNCIÓN CARGAR ---
+window.cargar = async function() {
+    const mainList = document.getElementById("lista-semanas");
+    mainList.innerHTML = "<p style='text-align:center'>Cargando programa...</p>";
+    
+    try {
+        const querySnapshot = await getDocs(collection(db, "programas"));
+        mainList.innerHTML = "";
+        
+        querySnapshot.forEach((docu) => {
+            const data = docu.data();
+            const id = docu.id;
+            const items = data.items || [];
+            const fecha = items.find(i => i.type === "date")?.text || "Sin fecha";
+
+            // --- LÓGICA DE FILTRADO Y REESTRUCTURACIÓN ---
+
+            // Identificar la canción intermedia (suele ser después del punto 3 o 4)
+            const indiceCancionIntermedia = items.findIndex((i, idx) => i.type === "song" && idx > 2);
+
+            // 1. SECCIÓN INTRODUCCIÓN: Canción inicial + Palabras de introducción
+            const iniciales = [];
+            const primeraCancion = items.find(i => i.type === "song");
+            if (primeraCancion) {
+                iniciales.push(primeraCancion);
+                iniciales.push({ 
+                    type: "intro", 
+                    text: "Palabras de introducción (1 min)", 
+                    hora: "0:00",
+                    asignado: data.presidente || "" 
+                });
+            }
+
+            // 2. SECCIÓN TESOROS: Puntos 1 al 3 únicamente (Filtro para evitar duplicados)
+            const tesoros = items.filter(i => {
+                const n = parseInt(i.text);
+                return i.type === "title" && n >= 1 && n <= 3;
+            });
+
+            // 3. SECCIÓN MAESTROS: Puntos 4 en adelante hasta la canción intermedia
+            const maestros = items.filter((i, index) => {
+                const n = parseInt(i.text);
+                const esTituloMaestro = i.type === "title" && n >= 4;
+                const esAntesDeCancion = indiceCancionIntermedia === -1 || index < indiceCancionIntermedia;
+                return esTituloMaestro && esAntesDeCancion;
+            });
+
+            // 4. SECCIÓN VIDA CRISTIANA: Desde la canción intermedia + Conclusión + Canción final
+            const vidaRaw = items.filter((i, index) => {
+                return index >= indiceCancionIntermedia && i.type !== "date" && indiceCancionIntermedia !== -1;
+            });
+
+           const vida = [];
+
+                vidaRaw.forEach((item, index) => {
+
+                // solo agregar conclusión si NO existe ya
+            if (
+                    index === vidaRaw.length - 1 &&
+                     item.text.toLowerCase().includes("canción") &&
+                    !vidaRaw.some(i => i.type === "outro")
+                     ) {
+                            vida.push({ 
+            type: "outro", 
+            text: "Palabras de conclusión (3 min)", 
+            hora: "0:00",
+            asignado: data.presidente || "" 
+        });
+    }
+
+    vida.push(item);
+});
+
+            // Identifica el índice de la última canción (para mostrar la oración final ahí)
+            const ultimoIndiceCancion = vida.reduce((acc, i, idx) => i.text.toLowerCase().includes("canción") ? idx : acc, -1);
+
+            // --- RENDERIZADO DEL CONTENEDOR PRINCIPAL (S-140) ---
+            const container = document.createElement("div");
+            container.className = "programa-container";
+            container.innerHTML = `
+                <div class="header-top">
+                    <h1>OESTE QUEVEDO</h1>
+                    <h2>Programa para la reunión de entre semana</h2>
+                </div>
+                <div class="info-header">
+                    <div class="fecha-edit" contenteditable="true">${fecha}</div>
+                    <table class="staff-table">
+                        <tr><td>Presidente:</td><td class="rol-valor" data-rol="presidente" contenteditable="true">${data.presidente || ""}</td></tr>
+                        <tr><td>Consejería de Sala Auxiliar:</td><td class="rol-valor" data-rol="consejeria" contenteditable="true">${data.consejeria || ""}</td></tr>
+                        <tr><td>Oración:</td><td class="rol-valor" data-rol="oracion_ini" contenteditable="true">${data.oracion_ini || ""}</td></tr>
+                    </table>
+                </div>
+                <table class="tabla-programa">
+    ${iniciales.map(i => renderFilaModelo(i)).join('')}
+    
+    <tr>
+        <td colspan="4" class="seccion-bar bg-tesoros">Tesoros de la Biblia</td>
+        <td class="no-print" style="background:#606366;"></td>
+        <td class="label-sala">Sala Auxiliar</td>
+        <td class="label-sala">Auditorio Principal</td>
+    </tr>
+    
+${tesoros.map(i => renderFilaModelo(i, false, false, "", "tesoros")).join('')}
+    <tr>
+        <td colspan="4" class="seccion-bar bg-maestros">Seamos mejores maestros</td>
+        <td class="no-print" style="background:#a57d1d;"></td>
+        <td class="label-sala">Sala Auxiliar</td>
+        <td class="label-sala">Auditorio Principal</td>
+    </tr>
+   ${maestros.map(i => renderFilaModelo(i, true, false, "", "maestros")).join('')}
+    <tr>
+        <td colspan="7" class="seccion-bar bg-vida">Nuestra Vida Cristiana</td>
+    </tr>
+    
+${vida.map((i, idx) => {
+    // Esto detecta cuál es la última canción del programa
+    const esUltima = i.type === "song" && idx === vida.length - 1; 
+    return renderFilaModelo(i, true, esUltima, data.oracion_fin || "", "vida");
+}).join('')}
+</table>
+                <div style="text-align: left; font-size: 10px; margin-top: 10px;">S-140-S 11/23</div>
+                <div style="text-align:right; margin-top:20px;" class="btn-row">
+                    <button onclick="cambiarHoraInicial(this)" class="btn-accion" style="background:#ff9800;">⏰ Cambiar Hora Inicial</button>
+                    <button onclick="actualizarEnFirebase('${id}', this)" class="btn-accion" style="background:#34a853;">💾 Guardar Cambios</button>
+                    <button onclick="window.print()" class="btn-accion" style="background:#1a73e8;">🖨️ Imprimir</button>
+                </div>
+            `;
+            let papelitosHTML = `<div class="s89-grid">`;
+            
+            // Filtramos dinámicamente: puntos desde el 3 en adelante
+            const asignacionesParaS89 = items.filter((item, index) => {
+                const n = parseInt(item.text);
+                
+                // Incluir solo puntos 3 a 7 (Seamos mejores maestros); la sección Vida no genera S89
+                return item.type === "title" && n >= 3 && n <= 7;
+            });
+
+            asignacionesParaS89.forEach(item => {
+                const columnas = splitAsignadoEnColumnas(item.asignado);
+                const num = item.text.match(/^\d+/)?.[0] || "";
+
+                columnas.forEach((col, idx) => {
+                    const [nombre, ayudante] = col.split("/").map(s => s.trim());
+                    if (!nombre) return;
+                    const esPrincipal = idx === 1;
+                    papelitosHTML += crearPlantillaS89(nombre, ayudante || "", fecha, num, esPrincipal);
+                });
+            });
+
+            papelitosHTML += `</div>`;
+            container.innerHTML += papelitosHTML;
+            
+            // --- MANEJO DEL SELECTOR DE SEMANA ---
+            const wrapper = document.createElement("div");
+            wrapper.className = "semana-wrapper";
+            wrapper.innerHTML = `
+                <div class="fecha-selector">📅 SEMANA: ${fecha}</div>
+                <button class="btn-delete" onclick="event.stopPropagation(); eliminarPrograma('${id}')">🗑️</button>
+            `;
+            wrapper.onclick = () => {
+                const isVisible = container.style.display === "block";
+                document.querySelectorAll('.programa-container').forEach(c => {
+                    c.style.display = "none";
+                    c.classList.remove("selected");
+                });
+                if (!isVisible) {
+                    container.style.display = "block";
+                    container.classList.add("selected");
+                }
+            };
+
+            mainList.appendChild(wrapper);
+            mainList.appendChild(container);
+            setTimes(container, '18:30');
+        });
+    } catch (error) {
+        console.error("Error al cargar:", error);
+        mainList.innerHTML = "<p>Error al conectar con la base de datos.</p>";
+    }
+};
+
+function crearPlantillaS89(nombre, ayudante, fecha, num, esPrincipal) {
+    const nombreTrim = (nombre || "").trim();
+    const ayudanteTrim = (ayudante || "").trim();
+
+    // Extrae solo la fecha sin referencias bíblicas
+    const fechaSolo = fecha.split('(')[0].trim();
+
+    return `
+        <div class="s89-card">
+            <div class="s89-header">
+                ASIGNACIÓN PARA LA REUNIÓN<br>
+                VIDA Y MINISTERIO CRISTIANOS
+            </div>
+            <div class="s89-field">
+                <span class="s89-label">NOMBRE:</span>
+                <span class="s89-value">${nombreTrim}</span>
+            </div>
+            <div class="s89-field">
+                <span class="s89-label">AYUDANTE:</span>
+                <span class="s89-value">${ayudanteTrim}</span>
+            </div>
+            <div class="s89-field">
+                <span class="s89-label">FECHA:</span>
+                <span class="s89-value">${fechaSolo}</span>
+            </div>
+            <div class="s89-field">
+                <span class="s89-label">INTERVENCIÓN NÚM.:</span>
+                <span class="s89-value">${num}</span>
+            </div>
+            
+            <div class="s89-checkboxes">
+                <span class="s89-checkbox-title">Se presentará en:</span>
+                <div class="s89-checkbox-item">
+                    <input type="checkbox" ${esPrincipal ? 'checked' : ''} onclick="return false;">
+                    <span>Sala principal</span>
+                </div>
+                <div class="s89-checkbox-item">
+                    <input type="checkbox" ${!esPrincipal ? 'checked' : ''} onclick="return false;">
+                    <span>Sala auxiliar núm. 1</span>
+                </div>
+                <div class="s89-checkbox-item">
+                    <input type="checkbox" onclick="return false;">
+                    <span>Sala auxiliar núm. 2</span>
+                </div>
+            </div>
+            <div class="s89-footer">
+                <strong>Nota al estudiante:</strong> En la Guía de actividades encontrará
+                 la información que necesita para su intervención. Repase también las 
+                 indicaciones que se describen en las Instrucciones para la reunión Vida 
+                 y Ministerio Cristianos (S-38).
+               <br><br>
+                <span style="font-size: 10px; font-weight: bold;">S-89-S 11/23</span>
+            </div>
+
+                
+        </div>`;
+}
+
+
+    // 2. GUARDADO CORREGIDO (Guarda el texto sin duplicar números)
+window.actualizarEnFirebase = async function(docId, boton) {
+    const container = boton.closest('.programa-container');
+    const nuevosItems = [];
+    
+    // 1. Obtener la fecha
+    const fecha = container.querySelector('.fecha-edit').innerText;
+    nuevosItems.push({ type: "date", text: fecha });
+
+    // 2. Recorrer las filas para armar el array de items
+    container.querySelectorAll('.item-row').forEach(fila => {
+        const hora = fila.querySelector('.hora').innerText;
+        const tema = fila.querySelector('.tema-editable')?.innerText.trim() || "";
+        const tiempo = fila.querySelector('.tiempo')?.innerText.trim() || "";
+        const numOriginal = fila.querySelector('.num-bullet').innerText.replace('.', '').trim();
+        
+        const celdasAsignado = fila.querySelectorAll('.asignado');
+        let asignado = "";
+
+        if (celdasAsignado.length === 2) { 
+            asignado = `${celdasAsignado[0].innerText.trim()} | ${celdasAsignado[1].innerText.trim()}`;
+        } else if (celdasAsignado.length === 1) {
+            asignado = celdasAsignado[0].innerText.trim();
+        }
+        
+        let textoParaGuardar = (numOriginal === "•") ? 
+            `${tema} ${tiempo}` : 
+            `${numOriginal}. ${tema} ${tiempo}`;
+
+        nuevosItems.push({
+            type: fila.dataset.type || "title",
+            hora: hora,
+            text: textoParaGuardar.trim(),
+            asignado: asignado
+        });
+    });
+
+    // 3. Extraer valores de los encabezados y oraciones de forma SEGURA
+    const presidente = container.querySelector('[data-rol="presidente"]')?.innerText || "";
+    const oracion_ini = container.querySelector('[data-rol="oracion_ini"]')?.innerText || "";
+    const oracion_fin = container.querySelector('[data-rol="oracion_fin"]')?.innerText || "";
+    const consejeria = container.querySelector('[data-rol="consejeria"]')?.innerText || "";
+
+    try {
+        await updateDoc(doc(db, "programas", docId), {
+            presidente: presidente,
+            oracion_ini: oracion_ini,
+            oracion_fin: oracion_fin,
+            consejeria: consejeria,
+            items: nuevosItems
+        });
+        alert("✅ ¡Guardado con éxito!");
+        location.reload();
+    } catch (e) {
+        console.error("Error completo:", e);
+        alert("❌ Error al guardar en Firebase: " + e.message);
+    }
+};
+
+
+
+    window.eliminarPrograma = async (id) => {
+        if(confirm("¿Eliminar?")) {
+            await deleteDoc(doc(db, "programas", id));
+            location.reload();
+        }
+    };
+
+    window.cambiarHoraInicial = function(boton) {
+        const nuevaHora = prompt("Ingresa la nueva hora inicial (ej: 18:30):");
+        if (nuevaHora) {
+            setTimes(boton.closest('.programa-container'), nuevaHora);
+        }
+    };
+
+    function setTimes(container, startTime) {
+        const filas = container.querySelectorAll('.item-row');
+        let currentTime = startTime;
+        filas.forEach(fila => {
+            const horaElem = fila.querySelector('.hora');
+            const tiempoElem = fila.querySelector('.tiempo');
+            if (horaElem) {
+                horaElem.innerText = currentTime;
+            }
+            if (tiempoElem) {
+                const match = tiempoElem.innerText.match(/\((\d+)\s*min\)/);
+                if (match) {
+                    const mins = parseInt(match[1]);
+                    currentTime = addMinutesToTime(currentTime, mins);
+                }
+            }
+            // Después de cada canción, agregar 4 minutos extra
+            if (fila.dataset.type === "song") {
+                currentTime = addMinutesToTime(currentTime, 4);
+            }
+        });
+    }
+
+    function addMinutesToTime(timeStr, mins) {
+        const [hours, minutes] = timeStr.split(':').map(Number);
+        const totalMins = hours * 60 + minutes + mins;
+        const newHours = Math.floor(totalMins / 60);
+        const newMins = totalMins % 60;
+        return `${newHours.toString().padStart(2, '0')}:${newMins.toString().padStart(2, '0')}`;
+    };
+
+    // Función para agregar una nueva fila abajo
+    window.agregarFilaAbajo = function(boton) {
+        const filaActual = boton.closest('tr');
+        const nuevaFila = document.createElement('tr');
+        nuevaFila.className = 'item-row';
+        nuevaFila.innerHTML = `
+            <td class="row-controls no-print">
+                <button class="btn-row-del" onclick="this.closest('tr').remove()">×</button>
+                <button class="btn-row-add" onclick="agregarFilaAbajo(this)">+</button>
+            </td>
+            <td class="hora" contenteditable="true">0:00</td>
+            <td class="num-bullet">•</td>
+            <td class="tema-celda">
+                <span contenteditable="true" class="tema-editable">Nuevo punto</span> 
+                <span class="tiempo" contenteditable="true">(5 min)</span>
+            </td>
+            <td class="asignado celda-nombre" contenteditable="true" colspan="2" style="text-align: center; border: 1px solid #ccc !important;"></td>
+        `;
+        filaActual.insertAdjacentElement('afterend', nuevaFila);
+    };
+
+    window.onload = cargar;
+</script>
+</body>
+</html>
